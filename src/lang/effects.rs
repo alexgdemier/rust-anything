@@ -2362,6 +2362,17 @@ mod tests {
             ),
             (Lang::Powershell, "function F { param($X) $X + $PID }"),
             (Lang::Powershell, "function F { param($X) \"$X-$PID\" }"),
+            (Lang::Powershell, "function F { param($X) $HOME + $X }"),
+            (Lang::Powershell, "function F { param($X) $PWD.Path }"),
+            (Lang::Powershell, "function F { param($X) $PSHOME }"),
+            (
+                Lang::Powershell,
+                "function F { param($X) Join-Path $HOME 'x' }",
+            ),
+            (
+                Lang::Powershell,
+                "function F { param($X) \"$HOME\\docs\" }",
+            ),
             (
                 Lang::Powershell,
                 "function F { param($X) [IO.Path]::GetTempPath() + $X }",
@@ -2390,12 +2401,36 @@ mod tests {
                 "{lang:?}: {why:?}"
             );
         }
-        // A longer name is another member or variable (#1576).
+        // A longer name is another member or variable (#1576, #1745).
         assert_eq!(
             reason(
                 Lang::Powershell,
                 &[],
                 "function F { param($X) $PidFile + $X }"
+            ),
+            None
+        );
+        assert_eq!(
+            reason(
+                Lang::Powershell,
+                &[],
+                "function F { param($homeScore) $homeScore + 1 }"
+            ),
+            None
+        );
+        assert_eq!(
+            reason(
+                Lang::Powershell,
+                &[],
+                "function F { param($pwdLength) $pwdLength - 1 }"
+            ),
+            None
+        );
+        assert_eq!(
+            reason(
+                Lang::Powershell,
+                &[],
+                "function F { param($pshomeBackup) $pshomeBackup }"
             ),
             None
         );
