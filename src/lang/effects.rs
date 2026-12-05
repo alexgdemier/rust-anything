@@ -839,8 +839,11 @@ const NOW_WITHOUT_ARGUMENTS: &[&str] = &["Time.new"];
 const WHOLE_MEMBERS: &[&str] = &[
     "FileHandle.standardOutput",
     "FileHandle.standardError",
-    // `$pid` is not `$pidfile` (#1576).
+    // PowerShell automatic variables match whole names (#1576, #1745).
     "$pid",
+    "$home",
+    "$pwd",
+    "$pshome",
     // `process.pid` is not `process.pidfd` (#1565).
     "process.pid",
     "process.ppid",

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+
+- PowerShell: `$HOME`, `$PWD` and `$PSHOME` match whole variable names, so longer names such
+  as `$homeScore`, `$pwdLength` and `$pshomeBackup` no longer count as reading the environment.
+  Pure functions using these parameters can be bridged, and `analyze` no longer reports a
+  false state risk for them (#1745).
 - The Port page no longer tells Java ports to use the generated `src/utf16.rs`: only a TS/JS unit
   with string offsets gets one, and a Java port indexes through `encode_utf16()`. A test checks
   that a Java crate gets no `src/utf16.rs` (#1660, #1706 by @iyazici00).
