@@ -2372,10 +2372,7 @@ mod tests {
                 Lang::Powershell,
                 "function F { param($X) Join-Path $HOME 'x' }",
             ),
-            (
-                Lang::Powershell,
-                "function F { param($X) \"$HOME\\docs\" }",
-            ),
+            (Lang::Powershell, "function F { param($X) \"$HOME\\docs\" }"),
             (
                 Lang::Powershell,
                 "function F { param($X) [IO.Path]::GetTempPath() + $X }",
