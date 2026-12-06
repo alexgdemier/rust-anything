@@ -1,0 +1,72 @@
+
+name: Verify issue 1745
+
+on:
+  push:
+    branches:
+      - verify/issue-1745
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Run effect tests
+        run: cargo test --locked --lib lang::effects
+
+      - name: Build CLI
+        run: cargo build --locked
+
+      - name: Reproduce issue 1745
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          temp=$(mktemp -d)
+          mkdir "$temp/score"
+          cd "$temp/score"
+
+          cat > Score.ps1 <<'PS1'
+          function Get-Total([int]$homeScore, [int]$awayScore) {
+              return $homeScore + $awayScore
+          }
+
+          function Get-Margin([int]$pwdLength, [int]$minimum) {
+              return $pwdLength - $minimum
+          }
+
+          function Get-Sum([int]$a, [int]$b) {
+              return $a + $b
+          }
+          PS1
+
+          cli="$GITHUB_WORKSPACE/target/debug/rust-anything"
+
+          "$cli" bridge . Score.ps1 2>&1 | tee "$RUNNER_TEMP/bridge.log"
+          "$cli" analyze . 2>&1 | tee "$RUNNER_TEMP/analyze.log"
+
+          for unit in Get-Total Get-Margin Get-Sum; do
+            grep -F "$unit" "$RUNNER_TEMP/bridge.log"
+          done
+
+          if grep -F "stays in PowerShell" "$RUNNER_TEMP/bridge.log"; then
+            echo "Unexpected bridge refusal"
+            exit 1
+          fi
+
+          if grep -F "State outside the arguments (globals, environment)" \
+            "$RUNNER_TEMP/analyze.log"; then
+            echo "Unexpected environment state risk"
+            exit 1
+          fi
+
+          echo "Issue 1745 reproduction passed"
