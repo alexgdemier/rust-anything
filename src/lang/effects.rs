@@ -910,6 +910,7 @@ fn find_all<'a>(lang: Lang, hay: &'a str, needle: &'a str) -> impl Iterator<Item
     // Other qualified needles are effects whatever
     // follows them: Environment.TickCount64 still reads the clock.
     let whole = WHOLE_MEMBERS.contains(&needle);
+    let powershell_variable = lang == Lang::Powershell && whole && needle.starts_with('$');
     hay.match_indices(search).filter_map(move |(i, _)| {
         let before = hay[..i].chars().next_back();
         let first = needle.chars().next().unwrap_or(' ');
@@ -935,8 +936,9 @@ fn find_all<'a>(lang: Lang, hay: &'a str, needle: &'a str) -> impl Iterator<Item
         let ruby_suffix = rest.starts_with(is_ident)
             || rest.starts_with('?')
             || (rest.starts_with('!') && !rest.starts_with("!=") && !rest.starts_with("!~"));
-        let longer = ((method || now || whole) && rest.starts_with(is_ident))
-            || (ruby_member && ruby_suffix);
+        // In PowerShell, another `$` starts a new variable rather than continuing the name.
+        let longer_name = rest.starts_with(|c| is_ident(c) && !(powershell_variable && c == '$'));
+        let longer = ((method || now || whole) && longer_name) || (ruby_member && ruby_suffix);
         let fixed = now && passes_arguments(rest);
         ((!continues || needle.starts_with('$')) && call_ok && !longer && !fixed).then_some(i)
     })
@@ -2373,6 +2375,10 @@ mod tests {
                 "function F { param($X) Join-Path $HOME 'x' }",
             ),
             (Lang::Powershell, "function F { param($X) \"$HOME\\docs\" }"),
+            (Lang::Powershell, "function F { param($X) \"$HOME$X\" }"),
+            (Lang::Powershell, "function F { param($X) \"$PWD$X\" }"),
+            (Lang::Powershell, "function F { param($X) \"$PSHOME$X\" }"),
+            (Lang::Powershell, "function F { param($X) \"$PID$X\" }"),
             (
                 Lang::Powershell,
                 "function F { param($X) [IO.Path]::GetTempPath() + $X }",
@@ -2440,6 +2446,14 @@ mod tests {
                 Lang::Powershell,
                 &[],
                 "function F { param($X) \"$X-`$PID\" }"
+            ),
+            None
+        );
+        assert_eq!(
+            reason(
+                Lang::Powershell,
+                &[],
+                "function F { param($home_Score) $home_Score + 1 }"
             ),
             None
         );
