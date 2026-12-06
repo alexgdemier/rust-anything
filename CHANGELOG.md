@@ -2,11 +2,38 @@
 
 ## Unreleased
 
-
 - PowerShell: `$HOME`, `$PWD` and `$PSHOME` match whole variable names, so longer names such
   as `$homeScore`, `$pwdLength` and `$pshomeBackup` no longer count as reading the environment.
   Pure functions using these parameters can be bridged, and `analyze` no longer reports a
   false state risk for them (#1745).
+- `bridge` on Ruby gives `bool` to a parameter or return typed the YARD way as `[true, false]` or
+  `[TrueClass, FalseClass]`, as it does for `[Boolean]`, and `record` calls it with `true` and
+  `false` only. Before, the parts mapped to `boolean | boolean`, the port took a
+  `serde_json::Value`, and the recording called it with values such as `0` and `{"a":"b"}`
+  (#1732, #1760 by @Sinfinal).
+- `bridge` on Kotlin names the reason a function that takes or returns `CharArray` stays in
+  Kotlin: "uses `CharArray`, UTF-16 code units", as it does for `Char` and `Array<Char>`. Before,
+  it said "uses the class `CharArray`", which read as a user class to port first (#1742, #1757 by
+  @Sinfinal).
+- `bridge` on Go names the reason a function that takes or returns `complex64` or `complex128`
+  stays in Go: "uses the complex number type `complex128`, which JSON cannot carry". Before, it
+  said "uses the unexported type `complex128`", which sent the reader looking for a type
+  declaration to export (#1728, #1754 by @Sinfinal).
+- `app shadow` hashes the JSON keys in the path of each mismatch, as `app replay --redact`
+  does. Before, a key such as an email address (`$["alice@example.com"].plan`) was written in
+  plain text to `rust/app-cases/shadow/mismatches.jsonl`, printed for each request and listed in
+  the distinct differences, though the log says it keeps shapes only (#1741, #1751 by
+  @Sinfinal).
+- `app record` with no command after `--` names the reason: `no rust-anything.json in <folder>`
+  for a folder with no recording, or that `spec/cases/rust-anything.json` holds no `run` for an
+  app started with `new`. Its example names the folder that was asked for. Before, it said to
+  give the command with an example that used `.`, which recorded into the current folder, and a
+  new app ended at "empty command" (#1744 by @XiaoBinGan).
+- `map`, `rules` and `log` given a crate folder whose `rust-anything.json` no longer loads (a hand
+  edit that drops a required field) still use the repository its `root` names, as they do for a
+  manifest that loads. Before, `map` mapped the generated crate, listed its `index.cjs` wrapper as
+  a unit not ported yet, and `--write` put a `rust/PORT_MAP.md` inside the crate (#1743 by
+  @XiaoBinGan).
 - The Port page no longer tells Java ports to use the generated `src/utf16.rs`: only a TS/JS unit
   with string offsets gets one, and a Java port indexes through `encode_utf16()`. A test checks
   that a Java crate gets no `src/utf16.rs` (#1660, #1706 by @iyazici00).
@@ -67,6 +94,13 @@
   mistyped path. A ledger written before is left as it was, and the error says so. A language
   given with `--lang` or in `rust/obligations-source.toml` is listed as before (#1740 by
   @Plastic-time).
+- `obligations attest`, `obligations waive` and `obligations --check` (and the MCP
+  `obligations_check`) refuse a folder where `analyze` finds no source of a supported language,
+  nothing is listed and no case is recorded, such as an empty folder or a mistyped `--repo`, and
+  exit 2. Before, `attest` signed an ADR for code that does not exist and `--check` printed the
+  command that attests every family; `waive` refused every id there, but created
+  `rust/.rust-anything/obligations.lock`. Now nothing is written. An original with recorded cases
+  and no source, such as a binary, is decided as before (#1321, #1758 by @Plastic-time).
 - `spec check`: an approved case that was edited since its approval but still passes counts as
   passing in "approved cases: N of M pass". Before, it counted in the total only, so the line named
   a failure that no `failing` line showed (#1671 by @XiaoBinGan).
